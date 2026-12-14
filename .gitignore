@@ -36,3 +36,6 @@ gatling-test/gatling.zip
 
 # Local agent tooling state
 .superpowers/
+
+# Personal notes
+review/

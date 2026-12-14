@@ -6,6 +6,7 @@ import com.apsonic.backend.modules.cms.dto.CmsConfigResponse;
 import com.apsonic.backend.modules.cms.repository.SystemConfigRepository;
 import com.apsonic.backend.modules.cms.service.SystemConfigService;
 import com.apsonic.backend.shared.exception.ResourceNotFoundException;
+import com.apsonic.backend.shared.upload.UploadedFileCleanupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import org.springframework.cache.annotation.CacheEvict;
 public class SystemConfigServiceImpl implements SystemConfigService {
 
     private final SystemConfigRepository systemConfigRepository;
+    private final UploadedFileCleanupService uploadedFileCleanupService;
 
     @Override
     @Transactional(readOnly = true)
@@ -43,6 +45,7 @@ public class SystemConfigServiceImpl implements SystemConfigService {
                     newConfig.setConfigKey(configKey);
                     return newConfig;
                 });
+        String valueBefore = config.getConfigValue();
 
         config.setConfigValue(request.getConfigValue());
         if (request.getDescription() != null) {
@@ -50,6 +53,10 @@ public class SystemConfigServiceImpl implements SystemConfigService {
         }
 
         SystemConfig savedConfig = systemConfigRepository.save(config);
+        // Config values here are opaque JSON blobs (homepage layout, a navigation menu, ...) that can embed
+        // uploaded picture URLs at any depth; a picture the admin just replaced would otherwise sit in
+        // /uploads forever, unreferenced.
+        uploadedFileCleanupService.deleteOrphanedFromText(valueBefore, savedConfig.getConfigValue());
 
         return CmsConfigResponse.builder()
                 .configKey(savedConfig.getConfigKey())

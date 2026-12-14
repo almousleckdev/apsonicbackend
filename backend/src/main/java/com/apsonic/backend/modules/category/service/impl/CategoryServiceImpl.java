@@ -9,8 +9,12 @@ import com.apsonic.backend.modules.category.repository.CategoryRepository;
 import com.apsonic.backend.modules.category.service.CategoryService;
 import com.apsonic.backend.shared.exception.DuplicateResourceException;
 import com.apsonic.backend.shared.exception.ResourceNotFoundException;
+import com.apsonic.backend.shared.upload.UploadedFileCleanupService;
+import com.apsonic.backend.shared.util.IdOrSlugLookup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +27,11 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final UploadedFileCleanupService uploadedFileCleanupService;
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "publicCategories", key = "(#brand ?: '') + ':' + #locale")
     public List<CategoryResponse> getPublicCategories(String brand, String locale) {
         List<Category> categories;
         if (brand != null && !brand.isBlank()) {
@@ -57,6 +63,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "publicCategories", allEntries = true)
     public CategoryResponse createCategory(CreateCategoryRequest request) {
         String cleanSlug = request.getSlug().trim().toLowerCase();
         if (categoryRepository.slugTakenIncludingDeleted(cleanSlug)) {
@@ -71,8 +78,10 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "publicCategories", allEntries = true)
     public CategoryResponse updateCategory(String idOrSlug, UpdateCategoryRequest request) {
         Category category = findCategoryEntity(idOrSlug);
+        String imageBefore = category.getImageUrl();
 
         if (request.getSlug() != null && !request.getSlug().isBlank()) {
             String newSlug = request.getSlug().trim().toLowerCase();
@@ -94,12 +103,15 @@ public class CategoryServiceImpl implements CategoryService {
         if (request.getActive() != null) category.setActive(request.getActive());
 
         Category updated = categoryRepository.save(category);
+        // A picture the admin just replaced would otherwise sit in /uploads forever, unreferenced.
+        uploadedFileCleanupService.deleteReplaced(imageBefore, updated.getImageUrl());
         log.info("Updated category ID: {}", updated.getId());
         return categoryMapper.toResponse(updated, "en");
     }
 
     @Override
     @Transactional
+    @CacheEvict(value = "publicCategories", allEntries = true)
     public void deleteCategory(String idOrSlug) {
         Category category = findCategoryEntity(idOrSlug);
         category.setDeleted(true);
@@ -111,6 +123,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "publicCategories", allEntries = true)
     public CategoryResponse toggleActiveStatus(String idOrSlug, Boolean active) {
         Category category = findCategoryEntity(idOrSlug);
         boolean targetStatus = active != null ? active : !Boolean.TRUE.equals(category.getActive());
@@ -120,17 +133,8 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     private Category findCategoryEntity(String idOrSlug) {
-        if (idOrSlug == null || idOrSlug.trim().isEmpty()) {
-            throw new ResourceNotFoundException("Category", "identifier", "empty");
-        }
-        String clean = idOrSlug.trim();
-        if (clean.matches("\\d+")) {
-            Long id = Long.parseLong(clean);
-            return categoryRepository.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("Category", "id", clean));
-        } else {
-            return categoryRepository.findBySlug(clean.toLowerCase())
-                    .orElseThrow(() -> new ResourceNotFoundException("Category", "slug", clean));
-        }
+        return IdOrSlugLookup.resolve(idOrSlug, "Category",
+                categoryRepository::findById,
+                slug -> categoryRepository.findBySlug(slug.toLowerCase()));
     }
 }
