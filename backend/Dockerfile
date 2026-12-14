@@ -22,7 +22,8 @@ FROM eclipse-temurin:21-jre
 # ffmpeg: re-encodes uploaded videos in the background so they load quickly (see VideoOptimizer).
 RUN apt-get update \
  # apt and libapt-pkg7.0 are named so the base image's older copies are upgraded (CVE-2026-109518, fixed in 3.2.1ubuntu0.1).
- && apt-get install -y --no-install-recommends curl ffmpeg apt libapt-pkg7.0 \
+ # libc6/libc-bin/libc-gconv-modules-extra/locales are named for the same reason (CVE-2026-136270, fixed in 2.43-2ubuntu2.8).
+ && apt-get install -y --no-install-recommends curl ffmpeg apt libapt-pkg7.0 libc6 libc-bin libc-gconv-modules-extra locales \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin app \
  && mkdir -p /app/uploads \
