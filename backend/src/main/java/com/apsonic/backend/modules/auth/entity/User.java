@@ -75,7 +75,7 @@ public class User extends BaseAuditableEntity {
     private boolean invitationPending = false;
 
     @Builder.Default
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "users_roles",
             joinColumns = @JoinColumn(name = "user_id"),

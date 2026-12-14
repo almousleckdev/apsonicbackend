@@ -18,6 +18,7 @@ import java.time.Instant;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final UserAuthorityService userAuthorityService;
     private static final long LOCK_TIME_DURATION_MINUTES = 30;
 
     @Override
@@ -38,7 +39,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             }
         }
 
-        return UserPrincipal.create(user);
+        return UserPrincipal.create(user, userAuthorityService.getAuthorityNames(user.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -46,6 +47,6 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + id));
 
-        return UserPrincipal.create(user);
+        return UserPrincipal.create(user, userAuthorityService.getAuthorityNames(user.getId()));
     }
 }

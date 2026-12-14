@@ -20,6 +20,7 @@ import com.apsonic.backend.shared.exception.ResourceNotFoundException;
 import com.apsonic.backend.shared.html.HtmlSanitizer;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -98,6 +99,7 @@ public class PageQueryService {
     // --- public -----------------------------------------------------------------------------------------------
 
     /** The published copy of a page, or a redirect when the slug is a former address of a live page. */
+    @Cacheable(value = "publicPages", key = "#slug")
     public PublicPage published(String slug) {
         var live = pages.findBySlugAndStatus(slug, PageStatus.PUBLISHED).filter(p -> p.getPublishedDocument() != null);
         if (live.isPresent()) {

@@ -1,6 +1,9 @@
 package com.apsonic.backend.config;
 
+import com.apsonic.backend.modules.category.dto.CategoryResponse;
 import com.apsonic.backend.modules.cms.dto.CmsConfigResponse;
+import com.apsonic.backend.modules.page.dto.PageDtos.PublicPage;
+import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
@@ -16,6 +19,8 @@ import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Redis-backed caching.
@@ -38,6 +43,34 @@ public class CacheConfig implements CachingConfigurer {
     public static final String CMS_CONFIGS = "cmsConfigs";
     static final Duration CMS_CONFIGS_TTL = Duration.ofHours(1);
 
+    /**
+     * Role + permission names of a user, keyed by user id. {@code User.roles} and {@code Role.permissions} are
+     * lazy associations; without this cache, every authenticated request (every bearer-token-carrying call)
+     * re-walks that join chain from scratch in {@code CustomUserDetailsService}. A short TTL keeps a role change
+     * from an admin visible within minutes without needing an explicit eviction path for every edge case, while
+     * {@code UserServiceImpl.updateUser} still evicts immediately when it reassigns roles.
+     */
+    public static final String USER_AUTHORITIES = "userAuthorities";
+    static final Duration USER_AUTHORITIES_TTL = Duration.ofMinutes(5);
+
+    /**
+     * The public, already-sanitized copy of a published CMS page, keyed by slug. Without this, {@code
+     * PageQueryService.published} runs the OWASP sanitizer over the whole page tree on every single visit to
+     * every CMS page, even though the content only changes when an editor publishes. {@code PageCommandService}
+     * evicts the affected slug(s) on publish/unpublish/archive/rename; the short TTL is a safety net for any path
+     * that doesn't.
+     */
+    public static final String PUBLIC_PAGES = "publicPages";
+    static final Duration PUBLIC_PAGES_TTL = Duration.ofMinutes(5);
+
+    /**
+     * The public category list, keyed by brand+locale. Hit on nearly every storefront page load (product
+     * filters), previously a plain database read every time. {@code CategoryServiceImpl} evicts the whole cache
+     * on any admin write, since the brand/locale key combinations aren't worth tracking individually.
+     */
+    public static final String PUBLIC_CATEGORIES = "publicCategories";
+    static final Duration PUBLIC_CATEGORIES_TTL = Duration.ofMinutes(10);
+
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
         RedisCacheConfiguration defaults = RedisCacheConfiguration.defaultCacheConfig()
@@ -50,9 +83,28 @@ public class CacheConfig implements CachingConfigurer {
                 .serializeValuesWith(SerializationPair.fromSerializer(
                         new Jackson2JsonRedisSerializer<>(objectMapper, CmsConfigResponse.class)));
 
+        RedisCacheConfiguration userAuthorities = defaults
+                .entryTtl(USER_AUTHORITIES_TTL)
+                .serializeValuesWith(SerializationPair.fromSerializer(
+                        new Jackson2JsonRedisSerializer<>(objectMapper, Set.class)));
+
+        RedisCacheConfiguration publicPages = defaults
+                .entryTtl(PUBLIC_PAGES_TTL)
+                .serializeValuesWith(SerializationPair.fromSerializer(
+                        new Jackson2JsonRedisSerializer<>(objectMapper, PublicPage.class)));
+
+        JavaType categoryListType = objectMapper.getTypeFactory().constructCollectionType(List.class, CategoryResponse.class);
+        RedisCacheConfiguration publicCategories = defaults
+                .entryTtl(PUBLIC_CATEGORIES_TTL)
+                .serializeValuesWith(SerializationPair.fromSerializer(
+                        new Jackson2JsonRedisSerializer<List<CategoryResponse>>(objectMapper, categoryListType)));
+
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaults)
                 .withCacheConfiguration(CMS_CONFIGS, cmsConfigs)
+                .withCacheConfiguration(USER_AUTHORITIES, userAuthorities)
+                .withCacheConfiguration(PUBLIC_PAGES, publicPages)
+                .withCacheConfiguration(PUBLIC_CATEGORIES, publicCategories)
                 .build();
     }
 

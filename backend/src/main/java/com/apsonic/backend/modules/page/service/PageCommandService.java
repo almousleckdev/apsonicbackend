@@ -25,6 +25,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class PageCommandService {
     private final PageRevisionRecorder recorder;
     private final PageReferenceGuard referenceGuard;
     private final PageMapper mapper;
+    private final CacheManager cacheManager;
 
     @Transactional
     public PageDetail create(CreatePageRequest request) {
@@ -118,6 +121,7 @@ public class PageCommandService {
         page.setPublishedBy(SecurityUtils.getCurrentUsername().orElse("system"));
         page.setArchivedAt(null);
         page = pages.saveAndFlush(page);
+        evictPublicPage(page.getSlug());
 
         recorder.record(page, RevisionKind.PUBLISH, null, check.document());
         return mapper.detail(page);
@@ -131,7 +135,9 @@ public class PageCommandService {
             throw new ConflictException("Only a published page can be unpublished");
         }
         page.setStatus(PageStatus.DRAFT);
-        return mapper.detail(pages.saveAndFlush(page));
+        PageDetail result = mapper.detail(pages.saveAndFlush(page));
+        evictPublicPage(page.getSlug());
+        return result;
     }
 
     @Transactional
@@ -144,7 +150,16 @@ public class PageCommandService {
         assertNotReferenced(page, "archived");
         page.setStatus(PageStatus.ARCHIVED);
         page.setArchivedAt(Instant.now());
-        return mapper.detail(pages.saveAndFlush(page));
+        PageDetail result = mapper.detail(pages.saveAndFlush(page));
+        evictPublicPage(page.getSlug());
+        return result;
+    }
+
+    /** Clears the cached public response for a slug (see {@code PageQueryService.published}). */
+    private void evictPublicPage(String slug) {
+        if (slug == null) return;
+        Cache cache = cacheManager.getCache("publicPages");
+        if (cache != null) cache.evict(slug);
     }
 
     @Transactional
@@ -265,6 +280,7 @@ public class PageCommandService {
 
     private void renameSlug(CmsPage page, String newSlug) {
         slugPolicy.assertAvailable(newSlug, page.getId());
+        String oldSlug = page.getSlug();
         if (page.everPublished()) {
             // Changing a URL that may be linked from elsewhere is a publishing decision.
             if (!SecurityUtils.hasAuthority("PUBLISH_PAGES")) {
@@ -272,8 +288,11 @@ public class PageCommandService {
             }
             CmsPageSlugHistory old = new CmsPageSlugHistory();
             old.setPageId(page.getId());
-            old.setSlug(page.getSlug());
+            old.setSlug(oldSlug);
             slugHistory.save(old);
+            // The old address may still be cached as "live"; the new one was never served under this page before.
+            evictPublicPage(oldSlug);
+            evictPublicPage(newSlug);
         }
         // Going back to a former address of this same page frees that history entry.
         slugHistory.findBySlug(newSlug).filter(h -> h.getPageId().equals(page.getId())).ifPresent(slugHistory::delete);

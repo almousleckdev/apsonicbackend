@@ -35,22 +35,15 @@ public class UserPrincipal implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
 
     public static UserPrincipal create(User user) {
-        Set<GrantedAuthority> authorities = new HashSet<>();
+        return create(user, authorityNamesOf(user));
+    }
 
-        if (user.getRoles() != null) {
-            user.getRoles().forEach(role -> {
-                if (role != null && role.getName() != null) {
-                    authorities.add(new SimpleGrantedAuthority(role.getName()));
-                    if (role.getPermissions() != null) {
-                        role.getPermissions().forEach(permission -> {
-                            if (permission != null && permission.getName() != null) {
-                                authorities.add(new SimpleGrantedAuthority(permission.getName()));
-                            }
-                        });
-                    }
-                }
-            });
-        }
+    /** Builds the principal from role/permission names already resolved elsewhere (e.g. a cache), so the caller
+     * controls whether {@code user.getRoles()} is walked at all. */
+    public static UserPrincipal create(User user, Set<String> authorityNames) {
+        Set<GrantedAuthority> authorities = authorityNames.stream()
+                .map(name -> (GrantedAuthority) new SimpleGrantedAuthority(name))
+                .collect(java.util.stream.Collectors.toCollection(HashSet::new));
 
         return UserPrincipal.builder()
                 .id(user.getId())
@@ -66,5 +59,25 @@ public class UserPrincipal implements UserDetails {
                 .accountNonLocked(!com.apsonic.backend.modules.auth.service.LoginLockPolicy.isLocked(user, java.time.Instant.now()))
                 .authorities(authorities)
                 .build();
+    }
+
+    /** Role and permission names of a user, read from its (lazy) role/permission associations. */
+    public static Set<String> authorityNamesOf(User user) {
+        Set<String> names = new HashSet<>();
+        if (user.getRoles() != null) {
+            user.getRoles().forEach(role -> {
+                if (role != null && role.getName() != null) {
+                    names.add(role.getName());
+                    if (role.getPermissions() != null) {
+                        role.getPermissions().forEach(permission -> {
+                            if (permission != null && permission.getName() != null) {
+                                names.add(permission.getName());
+                            }
+                        });
+                    }
+                }
+            });
+        }
+        return names;
     }
 }
