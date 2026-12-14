@@ -14,8 +14,10 @@ public class ValidPasswordValidator implements ConstraintValidator<ValidPassword
 
     @Override
     public boolean isValid(String password, ConstraintValidatorContext context) {
-        if (password == null) {
-            return false;
+        // Null/blank is left to @NotBlank where the field is required; here it just means "not provided",
+        // which lets this constraint also guard optional password fields (e.g. admin-set passwords).
+        if (password == null || password.isBlank()) {
+            return true;
         }
         return PASSWORD_PATTERN.matcher(password).matches();
     }

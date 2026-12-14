@@ -77,7 +77,7 @@ public class AuthController {
     @Operation(summary = "Update Current User Profile", description = "Allows logged-in user or admin to update their own profile picture, username, email, names, and password")
     public ResponseEntity<ApiResponse<UserProfileResponse>> updateProfile(
             @AuthenticationPrincipal UserPrincipal currentUser,
-            @RequestBody UpdateProfileRequest request) {
+            @Valid @RequestBody UpdateProfileRequest request) {
         UserProfileResponse userProfile = authService.updateProfile(currentUser, request);
         return ResponseEntity.ok(ApiResponse.success("User profile updated successfully", userProfile));
     }

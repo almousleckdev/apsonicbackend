@@ -1,5 +1,6 @@
 package com.apsonic.backend.modules.auth.dto.request;
 
+import com.apsonic.backend.shared.validation.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -24,6 +25,7 @@ public class CreateUserRequest {
     private String email;
 
     /** Optional. Without one the person receives an email invitation to choose their own password. */
+    @ValidPassword
     private String password;
 
     private String firstName;

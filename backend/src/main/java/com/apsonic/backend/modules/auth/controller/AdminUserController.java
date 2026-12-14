@@ -8,11 +8,11 @@ import com.apsonic.backend.modules.auth.service.PasswordResetService;
 import com.apsonic.backend.modules.auth.service.UserProvisioningService;
 import com.apsonic.backend.modules.auth.service.UserService;
 import com.apsonic.backend.shared.api.ApiResponse;
+import com.apsonic.backend.shared.api.PageRequests;
 import com.apsonic.backend.shared.api.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/admin/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAuthority('MANAGE_USERS')")
 public class AdminUserController {
 
     private final UserService userService;
@@ -38,7 +38,7 @@ public class AdminUserController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequests.of(page, size);
         Page<UserManagementResponse> result = userService.getUsersList(query, role, pageable);
         return ResponseEntity.ok(ApiResponse.success("Users list retrieved successfully", PageResponse.from(result)));
     }
@@ -65,7 +65,7 @@ public class AdminUserController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<UserManagementResponse>> updateUser(
             @PathVariable(name = "id") Long id,
-            @RequestBody UpdateUserRequest request
+            @Valid @RequestBody UpdateUserRequest request
     ) {
         UserManagementResponse response = userService.updateUser(id, request);
         return ResponseEntity.ok(ApiResponse.success("User details updated successfully", response));

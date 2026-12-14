@@ -4,9 +4,9 @@ import com.apsonic.backend.modules.contact.dto.ContactMessageResponse;
 import com.apsonic.backend.modules.contact.dto.ContactUnreadCountResponse;
 import com.apsonic.backend.modules.contact.service.ContactMessageService;
 import com.apsonic.backend.shared.api.ApiResponse;
+import com.apsonic.backend.shared.api.PageRequests;
 import com.apsonic.backend.shared.api.PageResponse;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +30,7 @@ public class AdminContactController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequests.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ContactMessageResponse> result = contactMessageService.getContactMessages(status, pageable);
         return ResponseEntity.ok(ApiResponse.success("Contact messages retrieved successfully", PageResponse.from(result)));
     }

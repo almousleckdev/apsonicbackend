@@ -3,11 +3,11 @@ package com.apsonic.backend.modules.news.controller;
 import com.apsonic.backend.modules.news.dto.*;
 import com.apsonic.backend.modules.news.service.NewsService;
 import com.apsonic.backend.shared.api.ApiResponse;
+import com.apsonic.backend.shared.api.PageRequests;
 import com.apsonic.backend.shared.api.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,9 +29,15 @@ public class AdminNewsController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequests.of(page, size);
         Page<NewsResponse> pageResult = newsService.getAllNewsForAdmin(locale, category, pageable);
         return ResponseEntity.ok(ApiResponse.success("Admin news list retrieved successfully", PageResponse.from(pageResult)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<NewsDetailResponse>> getNews(@PathVariable(name = "id") String id) {
+        NewsDetailResponse response = newsService.getNewsDetailForAdmin(id);
+        return ResponseEntity.ok(ApiResponse.success("News article retrieved successfully", response));
     }
 
     @PostMapping
@@ -44,7 +50,7 @@ public class AdminNewsController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<NewsDetailResponse>> updateNews(
             @PathVariable(name = "id") String id,
-            @RequestBody UpdateNewsRequest request
+            @Valid @RequestBody UpdateNewsRequest request
     ) {
         NewsDetailResponse response = newsService.updateNews(id, request);
         return ResponseEntity.ok(ApiResponse.success("News article updated successfully", response));
