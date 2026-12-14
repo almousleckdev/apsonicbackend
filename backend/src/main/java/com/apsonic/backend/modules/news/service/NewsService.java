@@ -8,6 +8,7 @@ public interface NewsService {
     Page<NewsResponse> getPublicNewsList(String locale, String category, Pageable pageable);
     Page<NewsResponse> getAllNewsForAdmin(String locale, String category, Pageable pageable);
     NewsDetailResponse getNewsByIdOrSlug(String idOrSlug, String locale);
+    NewsDetailResponse getNewsDetailForAdmin(String idOrSlug);
     NewsDetailResponse createNews(CreateNewsRequest request);
     NewsDetailResponse updateNews(String idOrSlug, UpdateNewsRequest request);
     void deleteNews(String idOrSlug);

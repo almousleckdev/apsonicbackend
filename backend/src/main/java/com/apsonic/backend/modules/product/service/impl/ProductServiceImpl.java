@@ -8,6 +8,8 @@ import com.apsonic.backend.modules.product.mapper.ProductMapper;
 import com.apsonic.backend.modules.product.repository.ProductRepository;
 import com.apsonic.backend.modules.product.service.ProductService;
 import com.apsonic.backend.shared.exception.ResourceNotFoundException;
+import com.apsonic.backend.shared.upload.UploadedFileCleanupService;
+import com.apsonic.backend.shared.util.IdOrSlugLookup;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -29,6 +33,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
+    private final UploadedFileCleanupService uploadedFileCleanupService;
 
     @Override
     @Transactional(readOnly = true)
@@ -66,7 +71,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public ProductDetailResponse getProductByIdOrSlug(String idOrSlug, String locale) {
         Product product = idOrSlug.matches("\\d+")
                 ? productRepository.findByIdWithDetails(Long.parseLong(idOrSlug))
@@ -74,8 +79,24 @@ public class ProductServiceImpl implements ProductService {
                 : productRepository.findBySlugWithDetails(idOrSlug.trim().toLowerCase())
                         .orElseThrow(() -> new ResourceNotFoundException("Product", "slug", idOrSlug));
 
-        productRepository.incrementViewsCount(product.getId());
+        if (!Boolean.TRUE.equals(product.getActive())) {
+            throw new ResourceNotFoundException("Product", "idOrSlug", idOrSlug);
+        }
+
         return productMapper.toDetailResponse(product, locale);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductDetailResponse getProductDetailForAdmin(String idOrSlug) {
+        Product product = findProductEntity(idOrSlug, true);
+        return productMapper.toDetailResponse(product, "en");
+    }
+
+    @Override
+    @Transactional
+    public void incrementViewsCount(Long id) {
+        productRepository.incrementViewsCount(id);
     }
 
     @Override
@@ -126,6 +147,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductDetailResponse updateProduct(String idOrSlug, UpdateProductRequest request) {
         Product product = findProductEntity(idOrSlug, true);
+        Set<String> imagesBefore = collectImageUrls(product);
 
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
@@ -134,7 +156,26 @@ public class ProductServiceImpl implements ProductService {
         }
 
         applyProductUpdates(product, request);
-        return productMapper.toDetailResponse(productRepository.save(product), "en");
+        ProductDetailResponse response = productMapper.toDetailResponse(productRepository.save(product), "en");
+        // A picture the admin just replaced or removed would otherwise sit in /uploads forever, unreferenced.
+        uploadedFileCleanupService.deleteReplaced(imagesBefore, collectImageUrls(product));
+        return response;
+    }
+
+    /** Every image URL currently set on a product: the single-picture fields plus each colour's and banner's own. */
+    private Set<String> collectImageUrls(Product p) {
+        Set<String> urls = new HashSet<>();
+        urls.add(p.getCoverImageUrl());
+        urls.add(p.getHeroImageUrl());
+        urls.add(p.getPerformanceImageUrl());
+        urls.add(p.getStoryBackgroundImage());
+        urls.add(p.getAestheticBgImage());
+        urls.add(p.getAestheticImage1());
+        urls.add(p.getAestheticImage2());
+        p.getColors().forEach(c -> urls.add(c.getImageUrl()));
+        p.getSpecBanners().forEach(b -> urls.add(b.getImageUrl()));
+        urls.remove(null);
+        return urls;
     }
 
     @Override
@@ -164,21 +205,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private Product findProductEntity(String idOrSlug, boolean withDetails) {
-        if (idOrSlug == null || idOrSlug.trim().isEmpty()) {
-            throw new ResourceNotFoundException("Product", "identifier", "empty");
-        }
-        String clean = idOrSlug.trim();
-        if (clean.matches("\\d+")) {
-            Long id = Long.parseLong(clean);
-            return withDetails
-                    ? productRepository.findByIdWithDetails(id).orElseThrow(() -> new ResourceNotFoundException("Product", "id", clean))
-                    : productRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product", "id", clean));
-        } else {
-            String slug = clean.toLowerCase();
-            return withDetails
-                    ? productRepository.findBySlugWithDetails(slug).orElseThrow(() -> new ResourceNotFoundException("Product", "slug", clean))
-                    : productRepository.findBySlug(slug).orElseThrow(() -> new ResourceNotFoundException("Product", "slug", clean));
-        }
+        return IdOrSlugLookup.resolve(idOrSlug, "Product",
+                withDetails ? productRepository::findByIdWithDetails : productRepository::findById,
+                withDetails
+                        ? slug -> productRepository.findBySlugWithDetails(slug.toLowerCase())
+                        : slug -> productRepository.findBySlug(slug.toLowerCase()));
     }
 
     private void applyProductUpdates(Product p, UpdateProductRequest req) {

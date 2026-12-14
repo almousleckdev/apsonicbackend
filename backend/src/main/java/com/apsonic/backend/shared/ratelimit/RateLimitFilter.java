@@ -44,7 +44,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("reset-password", "POST", Pattern.compile("/api/v1/auth/reset-password"), 10, Duration.ofMinutes(10)),
             new Rule("refresh", "POST", Pattern.compile("/api/v1/auth/refresh"), 60, Duration.ofMinutes(1)),
             new Rule("contact", "POST", Pattern.compile("/api/v1/contact"), 5, Duration.ofMinutes(10)),
-            new Rule("news-views", "POST", Pattern.compile("/api/v1/news/[^/]+/views"), 20, Duration.ofHours(1)));
+            new Rule("news-views", "POST", Pattern.compile("/api/v1/news/[^/]+/views"), 20, Duration.ofHours(1)),
+            new Rule("product-views", "POST", Pattern.compile("/api/v1/products/[^/]+/views"), 20, Duration.ofHours(1)));
 
     private final RateLimiter rateLimiter;
     private final ObjectMapper objectMapper;

@@ -62,4 +62,11 @@ public class ProductController {
         ProductDetailResponse product = productService.getProductByIdOrSlug(idOrSlug, locale);
         return ResponseEntity.ok(ApiResponse.success("Product details retrieved successfully", product));
     }
+
+    @PostMapping("/{id}/views")
+    @Operation(summary = "Record a product page view")
+    public ResponseEntity<ApiResponse<Void>> incrementViewsCount(@PathVariable Long id) {
+        productService.incrementViewsCount(id);
+        return ResponseEntity.ok(ApiResponse.success("Views count incremented", null));
+    }
 }

@@ -40,6 +40,13 @@ public class AdminProductController {
         return ResponseEntity.ok(ApiResponse.success("Products retrieved successfully", products));
     }
 
+    @GetMapping("/{id}")
+    @Operation(summary = "Get full product detail for editing, regardless of active status")
+    public ResponseEntity<ApiResponse<ProductDetailResponse>> getProduct(@PathVariable String id) {
+        ProductDetailResponse product = productService.getProductDetailForAdmin(id);
+        return ResponseEntity.ok(ApiResponse.success("Product details retrieved successfully", product));
+    }
+
     @PostMapping
     @Operation(summary = "Create a new product with sections, colors, specs, and reviews")
     public ResponseEntity<ApiResponse<ProductDetailResponse>> createProduct(

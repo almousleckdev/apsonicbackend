@@ -21,6 +21,10 @@ public interface ProductService {
 
     ProductDetailResponse getProductByIdOrSlug(String idOrSlug, String locale);
 
+    ProductDetailResponse getProductDetailForAdmin(String idOrSlug);
+
+    void incrementViewsCount(Long id);
+
     Page<ProductListItemResponse> getAllProductsForAdmin(
             String categorySlug,
             String brand,

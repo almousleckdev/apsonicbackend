@@ -19,7 +19,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     boolean existsBySlug(String slug);
 
-    @EntityGraph(attributePaths = {"category"})
+    // Only "category" (a @ManyToOne) and one @OneToMany collection ("colors") can be fetched together in a single
+    // query: Hibernate throws MultipleBagFetchException if a second List-typed collection joins in too, so
+    // specBanners/specs/reviews stay separate lazy loads rather than risking that on every product detail page.
+    @EntityGraph(attributePaths = {"category", "colors"})
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     Optional<Product> findByIdWithDetails(@Param("id") Long id);
 
@@ -27,7 +30,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @EntityGraph(attributePaths = {"category"})
     org.springframework.data.domain.Page<Product> findAll(@org.springframework.lang.Nullable org.springframework.data.jpa.domain.Specification<Product> spec, org.springframework.data.domain.Pageable pageable);
 
-    @EntityGraph(attributePaths = {"category"})
+    @EntityGraph(attributePaths = {"category", "colors"})
     @Query("SELECT p FROM Product p WHERE LOWER(p.slug) = LOWER(:slug)")
     Optional<Product> findBySlugWithDetails(@Param("slug") String slug);
 

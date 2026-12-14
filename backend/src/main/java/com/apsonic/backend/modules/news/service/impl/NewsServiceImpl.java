@@ -9,12 +9,17 @@ import com.apsonic.backend.modules.news.service.NewsService;
 import com.apsonic.backend.modules.news.util.NewsSlugHelper;
 import com.apsonic.backend.shared.exception.ResourceNotFoundException;
 import com.apsonic.backend.shared.html.HtmlSanitizer;
+import com.apsonic.backend.shared.upload.UploadedFileCleanupService;
+import com.apsonic.backend.shared.util.IdOrSlugLookup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +29,7 @@ public class NewsServiceImpl implements NewsService {
     private final NewsRepository newsRepository;
     private final NewsMapper newsMapper;
     private final HtmlSanitizer htmlSanitizer;
+    private final UploadedFileCleanupService uploadedFileCleanupService;
 
     @Override
     @Transactional(readOnly = true)
@@ -61,7 +67,19 @@ public class NewsServiceImpl implements NewsService {
             news = newsRepository.findBySlugWithSections(idOrSlug)
                     .orElseThrow(() -> new ResourceNotFoundException("News article not found with slug: " + idOrSlug));
         }
+
+        if (!Boolean.TRUE.equals(news.getPublished())) {
+            throw new ResourceNotFoundException("News article not found: " + idOrSlug);
+        }
+
         return newsMapper.toNewsDetailResponse(news, locale);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public NewsDetailResponse getNewsDetailForAdmin(String idOrSlug) {
+        News news = findNewsEntity(idOrSlug, true);
+        return newsMapper.toNewsDetailResponse(news, "en");
     }
 
     @Override
@@ -108,6 +126,7 @@ public class NewsServiceImpl implements NewsService {
     @Transactional
     public NewsDetailResponse updateNews(String idOrSlug, UpdateNewsRequest request) {
         News news = findNewsEntity(idOrSlug, true);
+        Set<String> imagesBefore = collectImageUrls(news);
 
         if (request.getTitleEn() != null) news.setTitleEn(request.getTitleEn());
         if (request.getTitleFr() != null) news.setTitleFr(request.getTitleFr());
@@ -142,8 +161,20 @@ public class NewsServiceImpl implements NewsService {
         }
 
         News updated = newsRepository.save(news);
+        // A picture the admin just replaced or removed would otherwise sit in /uploads forever, unreferenced.
+        uploadedFileCleanupService.deleteReplaced(imagesBefore, collectImageUrls(updated));
         log.info("Updated news article ID: {}", updated.getId());
         return newsMapper.toNewsDetailResponse(updated, "en");
+    }
+
+    /** Every image URL currently set on a news article: its cover, author avatar, and each section's own media. */
+    private Set<String> collectImageUrls(News n) {
+        Set<String> urls = new HashSet<>();
+        urls.add(n.getCoverImageUrl());
+        urls.add(n.getAuthorAvatarUrl());
+        n.getSections().forEach(s -> urls.add(s.getMediaUrl()));
+        urls.remove(null);
+        return urls;
     }
 
     @Override
@@ -168,20 +199,9 @@ public class NewsServiceImpl implements NewsService {
     }
 
     private News findNewsEntity(String idOrSlug, boolean withSections) {
-        if (idOrSlug == null || idOrSlug.trim().isEmpty()) {
-            throw new ResourceNotFoundException("News", "identifier", "empty");
-        }
-        String clean = idOrSlug.trim();
-        if (clean.matches("\\d+")) {
-            Long id = Long.parseLong(clean);
-            return withSections
-                    ? newsRepository.findByIdWithSections(id).orElseThrow(() -> new ResourceNotFoundException("News", "id", clean))
-                    : newsRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("News", "id", clean));
-        } else {
-            return withSections
-                    ? newsRepository.findBySlugWithSections(clean).orElseThrow(() -> new ResourceNotFoundException("News", "slug", clean))
-                    : newsRepository.findBySlug(clean).orElseThrow(() -> new ResourceNotFoundException("News", "slug", clean));
-        }
+        return IdOrSlugLookup.resolve(idOrSlug, "News",
+                withSections ? newsRepository::findByIdWithSections : newsRepository::findById,
+                withSections ? newsRepository::findBySlugWithSections : newsRepository::findBySlug);
     }
 
     @Override
