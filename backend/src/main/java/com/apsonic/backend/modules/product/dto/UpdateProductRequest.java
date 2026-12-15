@@ -56,4 +56,6 @@ public class UpdateProductRequest {
     private List<ProductSpecDto> specs;
     @Valid
     private List<ProductReviewDto> reviews;
+
+    private com.fasterxml.jackson.databind.JsonNode customSections;
 }

@@ -93,6 +93,7 @@ public class ProductMapper {
                 .specBanners(bannerDtos)
                 .specs(specDtos)
                 .reviews(reviewDtos)
+                .customSections(product.getCustomSections())
                 .build();
     }
 

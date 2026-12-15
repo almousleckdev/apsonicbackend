@@ -57,4 +57,6 @@ public class ProductDetailResponse {
 
     @Builder.Default
     private List<ProductReviewDto> reviews = new ArrayList<>();
+
+    private com.fasterxml.jackson.databind.JsonNode customSections;
 }
