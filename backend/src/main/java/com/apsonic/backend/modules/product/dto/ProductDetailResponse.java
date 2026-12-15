@@ -16,6 +16,8 @@ public class ProductDetailResponse {
     private Long id;
     private String slug;
     private String modelName;
+    private String modelNameFr;
+    private String modelNameZh;
     private String brand;
     private String categorySlug;
     private String categoryName;
@@ -24,10 +26,18 @@ public class ProductDetailResponse {
     private String heroImageUrl;
     private String performanceImageUrl;
     private String storyTitle;
+    private String storyTitleFr;
+    private String storyTitleZh;
     private String storyDescription;
+    private String storyDescriptionFr;
+    private String storyDescriptionZh;
     private String storyBackgroundImage;
     private String aestheticTitle;
+    private String aestheticTitleFr;
+    private String aestheticTitleZh;
     private String aestheticSubtitle;
+    private String aestheticSubtitleFr;
+    private String aestheticSubtitleZh;
     private String aestheticBgImage;
     private String aestheticImage1;
     private String aestheticImage2;

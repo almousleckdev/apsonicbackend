@@ -127,13 +127,20 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category", "id", request.getCategoryId()));
 
         Product product = Product.builder()
-                .slug(slug).modelName(request.getModelName()).category(category)
+                .slug(slug).modelName(request.getModelName())
+                .modelNameFr(request.getModelNameFr()).modelNameZh(request.getModelNameZh()).category(category)
                 .brand(request.getBrand() != null ? request.getBrand().trim().toLowerCase() : "apsonic")
                 .displacement(request.getDisplacement()).coverImageUrl(request.getCoverImageUrl())
                 .heroImageUrl(request.getHeroImageUrl()).performanceImageUrl(request.getPerformanceImageUrl())
-                .storyTitle(request.getStoryTitle()).storyDescription(request.getStoryDescription())
-                .storyBackgroundImage(request.getStoryBackgroundImage()).aestheticTitle(request.getAestheticTitle())
-                .aestheticSubtitle(request.getAestheticSubtitle()).aestheticBgImage(request.getAestheticBgImage())
+                .storyTitle(request.getStoryTitle()).storyTitleFr(request.getStoryTitleFr()).storyTitleZh(request.getStoryTitleZh())
+                .storyDescription(request.getStoryDescription())
+                .storyDescriptionFr(request.getStoryDescriptionFr()).storyDescriptionZh(request.getStoryDescriptionZh())
+                .storyBackgroundImage(request.getStoryBackgroundImage())
+                .aestheticTitle(request.getAestheticTitle())
+                .aestheticTitleFr(request.getAestheticTitleFr()).aestheticTitleZh(request.getAestheticTitleZh())
+                .aestheticSubtitle(request.getAestheticSubtitle())
+                .aestheticSubtitleFr(request.getAestheticSubtitleFr()).aestheticSubtitleZh(request.getAestheticSubtitleZh())
+                .aestheticBgImage(request.getAestheticBgImage())
                 .aestheticImage1(request.getAestheticImage1()).aestheticImage2(request.getAestheticImage2())
                 .featured(Boolean.TRUE.equals(request.getFeatured())).active(request.getActive() != null ? request.getActive() : true)
                 .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0).viewsCount(0L)
@@ -214,16 +221,26 @@ public class ProductServiceImpl implements ProductService {
 
     private void applyProductUpdates(Product p, UpdateProductRequest req) {
         if (req.getModelName() != null) p.setModelName(req.getModelName());
+        if (req.getModelNameFr() != null) p.setModelNameFr(req.getModelNameFr());
+        if (req.getModelNameZh() != null) p.setModelNameZh(req.getModelNameZh());
         if (req.getBrand() != null) p.setBrand(req.getBrand().trim().toLowerCase());
         if (req.getDisplacement() != null) p.setDisplacement(req.getDisplacement());
         if (req.getCoverImageUrl() != null) p.setCoverImageUrl(req.getCoverImageUrl());
         if (req.getHeroImageUrl() != null) p.setHeroImageUrl(req.getHeroImageUrl());
         if (req.getPerformanceImageUrl() != null) p.setPerformanceImageUrl(req.getPerformanceImageUrl());
         if (req.getStoryTitle() != null) p.setStoryTitle(req.getStoryTitle());
+        if (req.getStoryTitleFr() != null) p.setStoryTitleFr(req.getStoryTitleFr());
+        if (req.getStoryTitleZh() != null) p.setStoryTitleZh(req.getStoryTitleZh());
         if (req.getStoryDescription() != null) p.setStoryDescription(req.getStoryDescription());
+        if (req.getStoryDescriptionFr() != null) p.setStoryDescriptionFr(req.getStoryDescriptionFr());
+        if (req.getStoryDescriptionZh() != null) p.setStoryDescriptionZh(req.getStoryDescriptionZh());
         if (req.getStoryBackgroundImage() != null) p.setStoryBackgroundImage(req.getStoryBackgroundImage());
         if (req.getAestheticTitle() != null) p.setAestheticTitle(req.getAestheticTitle());
+        if (req.getAestheticTitleFr() != null) p.setAestheticTitleFr(req.getAestheticTitleFr());
+        if (req.getAestheticTitleZh() != null) p.setAestheticTitleZh(req.getAestheticTitleZh());
         if (req.getAestheticSubtitle() != null) p.setAestheticSubtitle(req.getAestheticSubtitle());
+        if (req.getAestheticSubtitleFr() != null) p.setAestheticSubtitleFr(req.getAestheticSubtitleFr());
+        if (req.getAestheticSubtitleZh() != null) p.setAestheticSubtitleZh(req.getAestheticSubtitleZh());
         if (req.getAestheticBgImage() != null) p.setAestheticBgImage(req.getAestheticBgImage());
         if (req.getAestheticImage1() != null) p.setAestheticImage1(req.getAestheticImage1());
         if (req.getAestheticImage2() != null) p.setAestheticImage2(req.getAestheticImage2());

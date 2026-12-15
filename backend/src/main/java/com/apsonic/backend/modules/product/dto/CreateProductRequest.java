@@ -23,6 +23,8 @@ public class CreateProductRequest {
     @NotBlank(message = "Model name is required")
     @Size(max = 200, message = "Model name must be at most 200 characters")
     private String modelName;
+    private String modelNameFr;
+    private String modelNameZh;
 
     @NotNull(message = "Category ID is required")
     private Long categoryId;
@@ -38,10 +40,18 @@ public class CreateProductRequest {
     private String heroImageUrl;
     private String performanceImageUrl;
     private String storyTitle;
+    private String storyTitleFr;
+    private String storyTitleZh;
     private String storyDescription;
+    private String storyDescriptionFr;
+    private String storyDescriptionZh;
     private String storyBackgroundImage;
     private String aestheticTitle;
+    private String aestheticTitleFr;
+    private String aestheticTitleZh;
     private String aestheticSubtitle;
+    private String aestheticSubtitleFr;
+    private String aestheticSubtitleZh;
     private String aestheticBgImage;
     private String aestheticImage1;
     private String aestheticImage2;
