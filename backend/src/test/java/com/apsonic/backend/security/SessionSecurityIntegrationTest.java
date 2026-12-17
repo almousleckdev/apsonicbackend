@@ -2,6 +2,7 @@ package com.apsonic.backend.security;
 
 import com.apsonic.backend.BaseIntegrationTest;
 import com.apsonic.backend.config.properties.JwtProperties;
+import com.apsonic.backend.modules.auth.service.RefreshTokenCodec;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
@@ -11,8 +12,10 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Base64;
 import java.util.Date;
@@ -37,6 +40,8 @@ class SessionSecurityIntegrationTest extends BaseIntegrationTest {
     private ObjectMapper objectMapper;
     @Autowired
     private JwtProperties jwtProperties;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private record Session(String accessToken, String refreshToken, long userId) {
     }
@@ -60,12 +65,12 @@ class SessionSecurityIntegrationTest extends BaseIntegrationTest {
         return objectMapper.readTree(r.getResponse().getContentAsString()).at("/data/id").asLong();
     }
 
-    private org.springframework.test.web.servlet.ResultActions refresh(String refreshToken) throws Exception {
+    private ResultActions refresh(String refreshToken) throws Exception {
         return mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("refresh_token", refreshToken))
                 .header("X-Requested-With", "apsonic-web"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions me(String accessToken) throws Exception {
+    private ResultActions me(String accessToken) throws Exception {
         return mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + accessToken));
     }
 
@@ -139,11 +144,8 @@ class SessionSecurityIntegrationTest extends BaseIntegrationTest {
         refresh(newRefresh).andExpect(status().isUnauthorized());
     }
 
-    @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbc;
-
     private void age(String rawRefreshToken) {
-        String hash = com.apsonic.backend.modules.auth.service.RefreshTokenCodec.hash(rawRefreshToken);
+        String hash = RefreshTokenCodec.hash(rawRefreshToken);
         jdbc.update("UPDATE refresh_tokens SET updated_at = now() - interval '1 hour' WHERE token = ?", hash);
     }
 }

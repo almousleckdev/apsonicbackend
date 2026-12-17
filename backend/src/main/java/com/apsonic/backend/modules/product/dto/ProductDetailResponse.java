@@ -16,6 +16,8 @@ public class ProductDetailResponse {
     private Long id;
     private String slug;
     private String modelName;
+    private String modelNameFr;
+    private String modelNameZh;
     private String brand;
     private String categorySlug;
     private String categoryName;
@@ -23,11 +25,25 @@ public class ProductDetailResponse {
     private String coverImageUrl;
     private String heroImageUrl;
     private String performanceImageUrl;
+    private String performanceTitle;
+    private String performanceTitleFr;
+    private String performanceTitleZh;
+    private String performanceSubtitle;
+    private String performanceSubtitleFr;
+    private String performanceSubtitleZh;
     private String storyTitle;
+    private String storyTitleFr;
+    private String storyTitleZh;
     private String storyDescription;
+    private String storyDescriptionFr;
+    private String storyDescriptionZh;
     private String storyBackgroundImage;
     private String aestheticTitle;
+    private String aestheticTitleFr;
+    private String aestheticTitleZh;
     private String aestheticSubtitle;
+    private String aestheticSubtitleFr;
+    private String aestheticSubtitleZh;
     private String aestheticBgImage;
     private String aestheticImage1;
     private String aestheticImage2;
@@ -43,8 +59,13 @@ public class ProductDetailResponse {
     private List<ProductSpecBannerDto> specBanners = new ArrayList<>();
 
     @Builder.Default
+    private List<ProductPerformanceCardDto> performanceCards = new ArrayList<>();
+
+    @Builder.Default
     private List<ProductSpecDto> specs = new ArrayList<>();
 
     @Builder.Default
     private List<ProductReviewDto> reviews = new ArrayList<>();
+
+    private com.fasterxml.jackson.databind.JsonNode customSections;
 }

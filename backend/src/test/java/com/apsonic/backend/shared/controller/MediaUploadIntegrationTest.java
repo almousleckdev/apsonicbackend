@@ -10,6 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +20,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -93,15 +97,15 @@ class MediaUploadIntegrationTest extends BaseIntegrationTest {
     }
 
     private static byte[] bigPhotoPng() throws Exception {
-        var img = new java.awt.image.BufferedImage(3000, 2000, java.awt.image.BufferedImage.TYPE_INT_RGB);
-        var rnd = new java.util.Random(1);
+        var img = new BufferedImage(3000, 2000, BufferedImage.TYPE_INT_RGB);
+        var rnd = new Random(1);
         for (int y = 0; y < 2000; y++) {
             for (int x = 0; x < 3000; x++) {
                 img.setRGB(x, y, ((x * 255 / 3000 + rnd.nextInt(20)) & 0xFF) << 16 | ((y * 255 / 2000 + rnd.nextInt(20)) & 0xFF) << 8 | rnd.nextInt(256) & 0x3F);
             }
         }
-        var out = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(img, "png", out);
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", out);
         return out.toByteArray();
     }
 

@@ -2,8 +2,12 @@ package com.apsonic.backend.modules.product.domain;
 
 import com.apsonic.backend.modules.category.domain.Category;
 import com.apsonic.backend.shared.audit.BaseEntity;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +35,12 @@ public class Product extends BaseEntity {
     @Column(name = "model_name", nullable = false, length = 200)
     private String modelName;
 
+    @Column(name = "model_name_fr", length = 200)
+    private String modelNameFr;
+
+    @Column(name = "model_name_zh", length = 200)
+    private String modelNameZh;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
@@ -50,11 +60,41 @@ public class Product extends BaseEntity {
     @Column(name = "performance_image_url", columnDefinition = "TEXT")
     private String performanceImageUrl;
 
+    @Column(name = "performance_title", length = 300)
+    private String performanceTitle;
+
+    @Column(name = "performance_title_fr", length = 300)
+    private String performanceTitleFr;
+
+    @Column(name = "performance_title_zh", length = 300)
+    private String performanceTitleZh;
+
+    @Column(name = "performance_subtitle", length = 300)
+    private String performanceSubtitle;
+
+    @Column(name = "performance_subtitle_fr", length = 300)
+    private String performanceSubtitleFr;
+
+    @Column(name = "performance_subtitle_zh", length = 300)
+    private String performanceSubtitleZh;
+
     @Column(name = "story_title", length = 300)
     private String storyTitle;
 
+    @Column(name = "story_title_fr", length = 300)
+    private String storyTitleFr;
+
+    @Column(name = "story_title_zh", length = 300)
+    private String storyTitleZh;
+
     @Column(name = "story_description", columnDefinition = "TEXT")
     private String storyDescription;
+
+    @Column(name = "story_description_fr", columnDefinition = "TEXT")
+    private String storyDescriptionFr;
+
+    @Column(name = "story_description_zh", columnDefinition = "TEXT")
+    private String storyDescriptionZh;
 
     @Column(name = "story_background_image", columnDefinition = "TEXT")
     private String storyBackgroundImage;
@@ -62,8 +102,20 @@ public class Product extends BaseEntity {
     @Column(name = "aesthetic_title", length = 300)
     private String aestheticTitle;
 
+    @Column(name = "aesthetic_title_fr", length = 300)
+    private String aestheticTitleFr;
+
+    @Column(name = "aesthetic_title_zh", length = 300)
+    private String aestheticTitleZh;
+
     @Column(name = "aesthetic_subtitle", length = 300)
     private String aestheticSubtitle;
+
+    @Column(name = "aesthetic_subtitle_fr", length = 300)
+    private String aestheticSubtitleFr;
+
+    @Column(name = "aesthetic_subtitle_zh", length = 300)
+    private String aestheticSubtitleZh;
 
     @Column(name = "aesthetic_bg_image", columnDefinition = "TEXT")
     private String aestheticBgImage;
@@ -73,6 +125,11 @@ public class Product extends BaseEntity {
 
     @Column(name = "aesthetic_image_2", columnDefinition = "TEXT")
     private String aestheticImage2;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_sections", columnDefinition = "jsonb", nullable = false)
+    @Builder.Default
+    private JsonNode customSections = JsonNodeFactory.instance.arrayNode();
 
     @Column(nullable = false)
     @Builder.Default
@@ -103,6 +160,11 @@ public class Product extends BaseEntity {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     @Builder.Default
+    private List<ProductPerformanceCard> performanceCards = new ArrayList<>();
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
     private List<ProductSpec> specs = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -118,6 +180,11 @@ public class Product extends BaseEntity {
     public void addSpecBanner(ProductSpecBanner banner) {
         specBanners.add(banner);
         banner.setProduct(this);
+    }
+
+    public void addPerformanceCard(ProductPerformanceCard card) {
+        performanceCards.add(card);
+        card.setProduct(this);
     }
 
     public void addSpec(ProductSpec spec) {
@@ -136,6 +203,10 @@ public class Product extends BaseEntity {
 
     public void clearSpecBanners() {
         specBanners.clear();
+    }
+
+    public void clearPerformanceCards() {
+        performanceCards.clear();
     }
 
     public void clearSpecs() {

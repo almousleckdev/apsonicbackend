@@ -4,6 +4,7 @@ import com.apsonic.backend.modules.auth.dto.request.CreateUserRequest;
 import com.apsonic.backend.modules.auth.dto.response.UserManagementResponse;
 import com.apsonic.backend.modules.auth.entity.Role;
 import com.apsonic.backend.modules.auth.entity.User;
+import com.apsonic.backend.modules.auth.repository.RefreshTokenRepository;
 import com.apsonic.backend.modules.auth.repository.RoleRepository;
 import com.apsonic.backend.modules.auth.repository.UserRepository;
 import com.apsonic.backend.modules.auth.service.impl.UserServiceImpl;
@@ -39,7 +40,7 @@ class UserServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private com.apsonic.backend.modules.auth.repository.RefreshTokenRepository refreshTokenRepository;
+    private RefreshTokenRepository refreshTokenRepository;
 
     @InjectMocks
     private UserServiceImpl userService;

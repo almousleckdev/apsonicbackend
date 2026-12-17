@@ -18,8 +18,10 @@ import com.apsonic.backend.shared.exception.TokenException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 
@@ -120,12 +122,12 @@ class AuthServiceTest extends BaseUnitTest {
         assertThat(result.response().getAccessToken()).isEqualTo(fakeToken);
         assertThat(result.response().getUser().getUsername()).isEqualTo("superadmin");
         // The refresh token must travel out-of-band (httpOnly cookie), never on the response body.
-        org.mockito.ArgumentCaptor<RefreshToken> saved = org.mockito.ArgumentCaptor.forClass(RefreshToken.class);
-        org.mockito.Mockito.verify(refreshTokenRepository).save(saved.capture());
+        ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
+        Mockito.verify(refreshTokenRepository).save(saved.capture());
         assertThat(result.refreshToken()).isNotBlank();
         // Only the digest is persisted - never the value that goes into the cookie.
         assertThat(saved.getValue().getToken()).isNotEqualTo(result.refreshToken())
-                .isEqualTo(com.apsonic.backend.modules.auth.service.RefreshTokenCodec.hash(result.refreshToken()));
+                .isEqualTo(RefreshTokenCodec.hash(result.refreshToken()));
     }
 
     @Test

@@ -68,7 +68,7 @@ public class MediaUploadController {
 
         UploadContentValidator.Result validation;
         try (InputStream in = file.getInputStream()) {
-            validation = contentValidator.validate(in, originalFilename, file.getContentType());
+            validation = contentValidator.validate(in);
         }
         if (!validation.accepted()) {
             log.warn("Rejected upload '{}' (declared {}): {}", sanitizeForLog(originalFilename),

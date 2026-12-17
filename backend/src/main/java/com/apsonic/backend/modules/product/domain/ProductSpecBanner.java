@@ -28,8 +28,20 @@ public class ProductSpecBanner {
     @Column(length = 300)
     private String title;
 
+    @Column(name = "title_fr", length = 300)
+    private String titleFr;
+
+    @Column(name = "title_zh", length = 300)
+    private String titleZh;
+
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "description_fr", columnDefinition = "TEXT")
+    private String descriptionFr;
+
+    @Column(name = "description_zh", columnDefinition = "TEXT")
+    private String descriptionZh;
 
     @Column(name = "metric_label", length = 100)
     private String metricLabel;

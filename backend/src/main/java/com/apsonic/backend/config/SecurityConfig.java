@@ -1,9 +1,11 @@
 package com.apsonic.backend.config;
 
+import com.apsonic.backend.security.CookieAuthRequestGuardFilter;
 import com.apsonic.backend.security.CustomAccessDeniedHandler;
 import com.apsonic.backend.security.JwtAuthenticationEntryPoint;
 import com.apsonic.backend.security.jwt.JwtAuthenticationFilter;
 import com.apsonic.backend.shared.filter.TraceIdFilter;
+import com.apsonic.backend.shared.ratelimit.RateLimitFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -39,8 +41,8 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final TraceIdFilter traceIdFilter;
-    private final com.apsonic.backend.security.CookieAuthRequestGuardFilter cookieAuthRequestGuardFilter;
-    private final com.apsonic.backend.shared.ratelimit.RateLimitFilter rateLimitFilter;
+    private final CookieAuthRequestGuardFilter cookieAuthRequestGuardFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
     private final CorsConfigurationSource corsConfigurationSource;
@@ -58,6 +60,9 @@ public class SecurityConfig {
             "/api/v1/cms/**",
             "/api/v1/pages/**",
             "/api/v1/navigation/**",
+            "/api/v1/service-locations/**",
+            "/api/v1/service-faqs/**",
+            "/api/v1/service-feature-cards/**",
             // Draft preview: authorised by a signed expiring token checked in the service, not by a login.
             "/api/v1/preview/pages/*",
             "/uploads/**",

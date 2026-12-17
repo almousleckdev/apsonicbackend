@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -17,7 +18,7 @@ import org.testcontainers.junit.jupiter.Container;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 // Most tests log in many times from one address; RateLimitIntegrationTest overrides this to true.
-@org.springframework.test.context.TestPropertySource(properties = "app.rate-limit.enabled=false")
+@TestPropertySource(properties = "app.rate-limit.enabled=false")
 public abstract class BaseIntegrationTest {
 
     @Container

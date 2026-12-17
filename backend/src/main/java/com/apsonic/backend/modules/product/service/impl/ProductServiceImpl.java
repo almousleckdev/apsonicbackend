@@ -2,14 +2,22 @@ package com.apsonic.backend.modules.product.service.impl;
 
 import com.apsonic.backend.modules.category.domain.Category;
 import com.apsonic.backend.modules.category.repository.CategoryRepository;
+import com.apsonic.backend.modules.page.document.DocumentCheck;
+import com.apsonic.backend.modules.page.document.DocumentValidator;
 import com.apsonic.backend.modules.product.domain.Product;
 import com.apsonic.backend.modules.product.dto.*;
 import com.apsonic.backend.modules.product.mapper.ProductMapper;
 import com.apsonic.backend.modules.product.repository.ProductRepository;
 import com.apsonic.backend.modules.product.service.ProductService;
+import com.apsonic.backend.shared.api.ValidationError;
 import com.apsonic.backend.shared.exception.ResourceNotFoundException;
+import com.apsonic.backend.shared.exception.ValidationFailedException;
 import com.apsonic.backend.shared.upload.UploadedFileCleanupService;
 import com.apsonic.backend.shared.util.IdOrSlugLookup;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.IntNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +42,28 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final UploadedFileCleanupService uploadedFileCleanupService;
+    private final DocumentValidator documentValidator;
+
+    /**
+     * Validates a product's free-form section list with the same validator /admin/pages uses, by wrapping it in a
+     * throwaway page document (a product has no meta/seo of its own, so both are empty).
+     */
+    private JsonNode normalizeCustomSections(JsonNode sections) {
+        JsonNode input = sections != null ? sections : JsonNodeFactory.instance.arrayNode();
+        ObjectNode envelope = JsonNodeFactory.instance.objectNode();
+        envelope.set("schemaVersion", IntNode.valueOf(DocumentValidator.SCHEMA_VERSION));
+        envelope.set("meta", JsonNodeFactory.instance.objectNode());
+        envelope.set("seo", JsonNodeFactory.instance.objectNode());
+        envelope.set("sections", input);
+        DocumentCheck check = documentValidator.check(envelope, DocumentValidator.Mode.DRAFT);
+        if (check.hasErrors()) {
+            List<ValidationError> errors = check.errors().stream()
+                    .map(i -> new ValidationError(i.path(), i.message(), null))
+                    .toList();
+            throw new ValidationFailedException("One or more sections are invalid", errors);
+        }
+        return check.document().get("sections");
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -127,19 +157,31 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category", "id", request.getCategoryId()));
 
         Product product = Product.builder()
-                .slug(slug).modelName(request.getModelName()).category(category)
+                .slug(slug).modelName(request.getModelName())
+                .modelNameFr(request.getModelNameFr()).modelNameZh(request.getModelNameZh()).category(category)
                 .brand(request.getBrand() != null ? request.getBrand().trim().toLowerCase() : "apsonic")
                 .displacement(request.getDisplacement()).coverImageUrl(request.getCoverImageUrl())
                 .heroImageUrl(request.getHeroImageUrl()).performanceImageUrl(request.getPerformanceImageUrl())
-                .storyTitle(request.getStoryTitle()).storyDescription(request.getStoryDescription())
-                .storyBackgroundImage(request.getStoryBackgroundImage()).aestheticTitle(request.getAestheticTitle())
-                .aestheticSubtitle(request.getAestheticSubtitle()).aestheticBgImage(request.getAestheticBgImage())
+                .performanceTitle(request.getPerformanceTitle())
+                .performanceTitleFr(request.getPerformanceTitleFr()).performanceTitleZh(request.getPerformanceTitleZh())
+                .performanceSubtitle(request.getPerformanceSubtitle())
+                .performanceSubtitleFr(request.getPerformanceSubtitleFr()).performanceSubtitleZh(request.getPerformanceSubtitleZh())
+                .storyTitle(request.getStoryTitle()).storyTitleFr(request.getStoryTitleFr()).storyTitleZh(request.getStoryTitleZh())
+                .storyDescription(request.getStoryDescription())
+                .storyDescriptionFr(request.getStoryDescriptionFr()).storyDescriptionZh(request.getStoryDescriptionZh())
+                .storyBackgroundImage(request.getStoryBackgroundImage())
+                .aestheticTitle(request.getAestheticTitle())
+                .aestheticTitleFr(request.getAestheticTitleFr()).aestheticTitleZh(request.getAestheticTitleZh())
+                .aestheticSubtitle(request.getAestheticSubtitle())
+                .aestheticSubtitleFr(request.getAestheticSubtitleFr()).aestheticSubtitleZh(request.getAestheticSubtitleZh())
+                .aestheticBgImage(request.getAestheticBgImage())
                 .aestheticImage1(request.getAestheticImage1()).aestheticImage2(request.getAestheticImage2())
                 .featured(Boolean.TRUE.equals(request.getFeatured())).active(request.getActive() != null ? request.getActive() : true)
                 .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0).viewsCount(0L)
+                .customSections(normalizeCustomSections(request.getCustomSections()))
                 .build();
 
-        mapProductChildren(product, request.getColors(), request.getSpecBanners(), request.getSpecs(), request.getReviews());
+        mapProductChildren(product, request.getColors(), request.getSpecBanners(), request.getPerformanceCards(), request.getSpecs(), request.getReviews());
         return productMapper.toDetailResponse(productRepository.save(product), "en");
     }
 
@@ -174,6 +216,7 @@ public class ProductServiceImpl implements ProductService {
         urls.add(p.getAestheticImage2());
         p.getColors().forEach(c -> urls.add(c.getImageUrl()));
         p.getSpecBanners().forEach(b -> urls.add(b.getImageUrl()));
+        p.getPerformanceCards().forEach(c -> urls.add(c.getImageUrl()));
         urls.remove(null);
         return urls;
     }
@@ -214,17 +257,34 @@ public class ProductServiceImpl implements ProductService {
 
     private void applyProductUpdates(Product p, UpdateProductRequest req) {
         if (req.getModelName() != null) p.setModelName(req.getModelName());
+        if (req.getModelNameFr() != null) p.setModelNameFr(req.getModelNameFr());
+        if (req.getModelNameZh() != null) p.setModelNameZh(req.getModelNameZh());
         if (req.getBrand() != null) p.setBrand(req.getBrand().trim().toLowerCase());
         if (req.getDisplacement() != null) p.setDisplacement(req.getDisplacement());
         if (req.getCoverImageUrl() != null) p.setCoverImageUrl(req.getCoverImageUrl());
         if (req.getHeroImageUrl() != null) p.setHeroImageUrl(req.getHeroImageUrl());
         if (req.getPerformanceImageUrl() != null) p.setPerformanceImageUrl(req.getPerformanceImageUrl());
+        if (req.getPerformanceTitle() != null) p.setPerformanceTitle(req.getPerformanceTitle());
+        if (req.getPerformanceTitleFr() != null) p.setPerformanceTitleFr(req.getPerformanceTitleFr());
+        if (req.getPerformanceTitleZh() != null) p.setPerformanceTitleZh(req.getPerformanceTitleZh());
+        if (req.getPerformanceSubtitle() != null) p.setPerformanceSubtitle(req.getPerformanceSubtitle());
+        if (req.getPerformanceSubtitleFr() != null) p.setPerformanceSubtitleFr(req.getPerformanceSubtitleFr());
+        if (req.getPerformanceSubtitleZh() != null) p.setPerformanceSubtitleZh(req.getPerformanceSubtitleZh());
         if (req.getStoryTitle() != null) p.setStoryTitle(req.getStoryTitle());
+        if (req.getStoryTitleFr() != null) p.setStoryTitleFr(req.getStoryTitleFr());
+        if (req.getStoryTitleZh() != null) p.setStoryTitleZh(req.getStoryTitleZh());
         if (req.getStoryDescription() != null) p.setStoryDescription(req.getStoryDescription());
+        if (req.getStoryDescriptionFr() != null) p.setStoryDescriptionFr(req.getStoryDescriptionFr());
+        if (req.getStoryDescriptionZh() != null) p.setStoryDescriptionZh(req.getStoryDescriptionZh());
         if (req.getStoryBackgroundImage() != null) p.setStoryBackgroundImage(req.getStoryBackgroundImage());
         if (req.getAestheticTitle() != null) p.setAestheticTitle(req.getAestheticTitle());
+        if (req.getAestheticTitleFr() != null) p.setAestheticTitleFr(req.getAestheticTitleFr());
+        if (req.getAestheticTitleZh() != null) p.setAestheticTitleZh(req.getAestheticTitleZh());
         if (req.getAestheticSubtitle() != null) p.setAestheticSubtitle(req.getAestheticSubtitle());
+        if (req.getAestheticSubtitleFr() != null) p.setAestheticSubtitleFr(req.getAestheticSubtitleFr());
+        if (req.getAestheticSubtitleZh() != null) p.setAestheticSubtitleZh(req.getAestheticSubtitleZh());
         if (req.getAestheticBgImage() != null) p.setAestheticBgImage(req.getAestheticBgImage());
+        if (req.getCustomSections() != null) p.setCustomSections(normalizeCustomSections(req.getCustomSections()));
         if (req.getAestheticImage1() != null) p.setAestheticImage1(req.getAestheticImage1());
         if (req.getAestheticImage2() != null) p.setAestheticImage2(req.getAestheticImage2());
         if (req.getFeatured() != null) p.setFeatured(req.getFeatured());
@@ -239,6 +299,10 @@ public class ProductServiceImpl implements ProductService {
             p.clearSpecBanners();
             req.getSpecBanners().forEach(b -> p.addSpecBanner(productMapper.toSpecBannerEntity(b)));
         }
+        if (req.getPerformanceCards() != null) {
+            p.clearPerformanceCards();
+            req.getPerformanceCards().forEach(c -> p.addPerformanceCard(productMapper.toPerformanceCardEntity(c)));
+        }
         if (req.getSpecs() != null) {
             p.clearSpecs();
             req.getSpecs().forEach(s -> p.addSpec(productMapper.toSpecEntity(s)));
@@ -249,9 +313,10 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    private void mapProductChildren(Product p, List<ProductColorDto> c, List<ProductSpecBannerDto> b, List<ProductSpecDto> s, List<ProductReviewDto> r) {
+    private void mapProductChildren(Product p, List<ProductColorDto> c, List<ProductSpecBannerDto> b, List<ProductPerformanceCardDto> pc, List<ProductSpecDto> s, List<ProductReviewDto> r) {
         if (c != null) c.forEach(item -> p.addColor(productMapper.toColorEntity(item)));
         if (b != null) b.forEach(item -> p.addSpecBanner(productMapper.toSpecBannerEntity(item)));
+        if (pc != null) pc.forEach(item -> p.addPerformanceCard(productMapper.toPerformanceCardEntity(item)));
         if (s != null) s.forEach(item -> p.addSpec(productMapper.toSpecEntity(item)));
         if (r != null) r.forEach(item -> p.addReview(productMapper.toReviewEntity(item)));
     }

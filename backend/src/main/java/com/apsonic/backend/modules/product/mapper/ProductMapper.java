@@ -48,6 +48,10 @@ public class ProductMapper {
                 ? product.getSpecBanners().stream().map(this::toSpecBannerDto).collect(Collectors.toList())
                 : Collections.emptyList();
 
+        List<ProductPerformanceCardDto> performanceCardDtos = product.getPerformanceCards() != null
+                ? product.getPerformanceCards().stream().map(this::toPerformanceCardDto).collect(Collectors.toList())
+                : Collections.emptyList();
+
         List<ProductSpecDto> specDtos = product.getSpecs() != null
                 ? product.getSpecs().stream().map(this::toSpecDto).collect(Collectors.toList())
                 : Collections.emptyList();
@@ -60,6 +64,8 @@ public class ProductMapper {
                 .id(product.getId())
                 .slug(product.getSlug())
                 .modelName(product.getModelName())
+                .modelNameFr(product.getModelNameFr())
+                .modelNameZh(product.getModelNameZh())
                 .brand(product.getBrand())
                 .categorySlug(catSlug)
                 .categoryName(catName)
@@ -67,11 +73,25 @@ public class ProductMapper {
                 .coverImageUrl(product.getCoverImageUrl())
                 .heroImageUrl(product.getHeroImageUrl())
                 .performanceImageUrl(product.getPerformanceImageUrl())
+                .performanceTitle(product.getPerformanceTitle())
+                .performanceTitleFr(product.getPerformanceTitleFr())
+                .performanceTitleZh(product.getPerformanceTitleZh())
+                .performanceSubtitle(product.getPerformanceSubtitle())
+                .performanceSubtitleFr(product.getPerformanceSubtitleFr())
+                .performanceSubtitleZh(product.getPerformanceSubtitleZh())
                 .storyTitle(product.getStoryTitle())
+                .storyTitleFr(product.getStoryTitleFr())
+                .storyTitleZh(product.getStoryTitleZh())
                 .storyDescription(product.getStoryDescription())
+                .storyDescriptionFr(product.getStoryDescriptionFr())
+                .storyDescriptionZh(product.getStoryDescriptionZh())
                 .storyBackgroundImage(product.getStoryBackgroundImage())
                 .aestheticTitle(product.getAestheticTitle())
+                .aestheticTitleFr(product.getAestheticTitleFr())
+                .aestheticTitleZh(product.getAestheticTitleZh())
                 .aestheticSubtitle(product.getAestheticSubtitle())
+                .aestheticSubtitleFr(product.getAestheticSubtitleFr())
+                .aestheticSubtitleZh(product.getAestheticSubtitleZh())
                 .aestheticBgImage(product.getAestheticBgImage())
                 .aestheticImage1(product.getAestheticImage1())
                 .aestheticImage2(product.getAestheticImage2())
@@ -81,8 +101,10 @@ public class ProductMapper {
                 .viewsCount(product.getViewsCount())
                 .colors(colorDtos)
                 .specBanners(bannerDtos)
+                .performanceCards(performanceCardDtos)
                 .specs(specDtos)
                 .reviews(reviewDtos)
+                .customSections(product.getCustomSections())
                 .build();
     }
 
@@ -113,7 +135,11 @@ public class ProductMapper {
                 .id(banner.getId())
                 .imageUrl(banner.getImageUrl())
                 .title(banner.getTitle())
+                .titleFr(banner.getTitleFr())
+                .titleZh(banner.getTitleZh())
                 .description(banner.getDescription())
+                .descriptionFr(banner.getDescriptionFr())
+                .descriptionZh(banner.getDescriptionZh())
                 .metricLabel(banner.getMetricLabel())
                 .metricValue(banner.getMetricValue())
                 .metricUnit(banner.getMetricUnit())
@@ -126,10 +152,49 @@ public class ProductMapper {
         return ProductSpecBanner.builder()
                 .imageUrl(dto.getImageUrl())
                 .title(dto.getTitle())
+                .titleFr(dto.getTitleFr())
+                .titleZh(dto.getTitleZh())
                 .description(dto.getDescription())
+                .descriptionFr(dto.getDescriptionFr())
+                .descriptionZh(dto.getDescriptionZh())
                 .metricLabel(dto.getMetricLabel())
                 .metricValue(dto.getMetricValue())
                 .metricUnit(dto.getMetricUnit())
+                .displayOrder(dto.getDisplayOrder() != null ? dto.getDisplayOrder() : 0)
+                .build();
+    }
+
+    public ProductPerformanceCardDto toPerformanceCardDto(ProductPerformanceCard card) {
+        if (card == null) return null;
+        return ProductPerformanceCardDto.builder()
+                .id(card.getId())
+                .imageUrl(card.getImageUrl())
+                .label(card.getLabel())
+                .labelFr(card.getLabelFr())
+                .labelZh(card.getLabelZh())
+                .highlight(card.getHighlight())
+                .highlightFr(card.getHighlightFr())
+                .highlightZh(card.getHighlightZh())
+                .note(card.getNote())
+                .noteFr(card.getNoteFr())
+                .noteZh(card.getNoteZh())
+                .displayOrder(card.getDisplayOrder())
+                .build();
+    }
+
+    public ProductPerformanceCard toPerformanceCardEntity(ProductPerformanceCardDto dto) {
+        if (dto == null) return null;
+        return ProductPerformanceCard.builder()
+                .imageUrl(dto.getImageUrl())
+                .label(dto.getLabel())
+                .labelFr(dto.getLabelFr())
+                .labelZh(dto.getLabelZh())
+                .highlight(dto.getHighlight())
+                .highlightFr(dto.getHighlightFr())
+                .highlightZh(dto.getHighlightZh())
+                .note(dto.getNote())
+                .noteFr(dto.getNoteFr())
+                .noteZh(dto.getNoteZh())
                 .displayOrder(dto.getDisplayOrder() != null ? dto.getDisplayOrder() : 0)
                 .build();
     }
