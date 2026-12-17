@@ -39,6 +39,12 @@ public class CreateProductRequest {
 
     private String heroImageUrl;
     private String performanceImageUrl;
+    private String performanceTitle;
+    private String performanceTitleFr;
+    private String performanceTitleZh;
+    private String performanceSubtitle;
+    private String performanceSubtitleFr;
+    private String performanceSubtitleZh;
     private String storyTitle;
     private String storyTitleFr;
     private String storyTitleZh;
@@ -74,6 +80,11 @@ public class CreateProductRequest {
     @NotNull
     @Builder.Default
     private List<ProductSpecBannerDto> specBanners = new ArrayList<>();
+
+    @Valid
+    @NotNull
+    @Builder.Default
+    private List<ProductPerformanceCardDto> performanceCards = new ArrayList<>();
 
     @Valid
     @NotNull

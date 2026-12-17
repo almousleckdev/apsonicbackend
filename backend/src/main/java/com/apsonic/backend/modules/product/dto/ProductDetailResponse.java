@@ -25,6 +25,12 @@ public class ProductDetailResponse {
     private String coverImageUrl;
     private String heroImageUrl;
     private String performanceImageUrl;
+    private String performanceTitle;
+    private String performanceTitleFr;
+    private String performanceTitleZh;
+    private String performanceSubtitle;
+    private String performanceSubtitleFr;
+    private String performanceSubtitleZh;
     private String storyTitle;
     private String storyTitleFr;
     private String storyTitleZh;
@@ -51,6 +57,9 @@ public class ProductDetailResponse {
 
     @Builder.Default
     private List<ProductSpecBannerDto> specBanners = new ArrayList<>();
+
+    @Builder.Default
+    private List<ProductPerformanceCardDto> performanceCards = new ArrayList<>();
 
     @Builder.Default
     private List<ProductSpecDto> specs = new ArrayList<>();

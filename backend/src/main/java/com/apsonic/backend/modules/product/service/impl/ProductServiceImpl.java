@@ -162,6 +162,10 @@ public class ProductServiceImpl implements ProductService {
                 .brand(request.getBrand() != null ? request.getBrand().trim().toLowerCase() : "apsonic")
                 .displacement(request.getDisplacement()).coverImageUrl(request.getCoverImageUrl())
                 .heroImageUrl(request.getHeroImageUrl()).performanceImageUrl(request.getPerformanceImageUrl())
+                .performanceTitle(request.getPerformanceTitle())
+                .performanceTitleFr(request.getPerformanceTitleFr()).performanceTitleZh(request.getPerformanceTitleZh())
+                .performanceSubtitle(request.getPerformanceSubtitle())
+                .performanceSubtitleFr(request.getPerformanceSubtitleFr()).performanceSubtitleZh(request.getPerformanceSubtitleZh())
                 .storyTitle(request.getStoryTitle()).storyTitleFr(request.getStoryTitleFr()).storyTitleZh(request.getStoryTitleZh())
                 .storyDescription(request.getStoryDescription())
                 .storyDescriptionFr(request.getStoryDescriptionFr()).storyDescriptionZh(request.getStoryDescriptionZh())
@@ -177,7 +181,7 @@ public class ProductServiceImpl implements ProductService {
                 .customSections(normalizeCustomSections(request.getCustomSections()))
                 .build();
 
-        mapProductChildren(product, request.getColors(), request.getSpecBanners(), request.getSpecs(), request.getReviews());
+        mapProductChildren(product, request.getColors(), request.getSpecBanners(), request.getPerformanceCards(), request.getSpecs(), request.getReviews());
         return productMapper.toDetailResponse(productRepository.save(product), "en");
     }
 
@@ -212,6 +216,7 @@ public class ProductServiceImpl implements ProductService {
         urls.add(p.getAestheticImage2());
         p.getColors().forEach(c -> urls.add(c.getImageUrl()));
         p.getSpecBanners().forEach(b -> urls.add(b.getImageUrl()));
+        p.getPerformanceCards().forEach(c -> urls.add(c.getImageUrl()));
         urls.remove(null);
         return urls;
     }
@@ -259,6 +264,12 @@ public class ProductServiceImpl implements ProductService {
         if (req.getCoverImageUrl() != null) p.setCoverImageUrl(req.getCoverImageUrl());
         if (req.getHeroImageUrl() != null) p.setHeroImageUrl(req.getHeroImageUrl());
         if (req.getPerformanceImageUrl() != null) p.setPerformanceImageUrl(req.getPerformanceImageUrl());
+        if (req.getPerformanceTitle() != null) p.setPerformanceTitle(req.getPerformanceTitle());
+        if (req.getPerformanceTitleFr() != null) p.setPerformanceTitleFr(req.getPerformanceTitleFr());
+        if (req.getPerformanceTitleZh() != null) p.setPerformanceTitleZh(req.getPerformanceTitleZh());
+        if (req.getPerformanceSubtitle() != null) p.setPerformanceSubtitle(req.getPerformanceSubtitle());
+        if (req.getPerformanceSubtitleFr() != null) p.setPerformanceSubtitleFr(req.getPerformanceSubtitleFr());
+        if (req.getPerformanceSubtitleZh() != null) p.setPerformanceSubtitleZh(req.getPerformanceSubtitleZh());
         if (req.getStoryTitle() != null) p.setStoryTitle(req.getStoryTitle());
         if (req.getStoryTitleFr() != null) p.setStoryTitleFr(req.getStoryTitleFr());
         if (req.getStoryTitleZh() != null) p.setStoryTitleZh(req.getStoryTitleZh());
@@ -288,6 +299,10 @@ public class ProductServiceImpl implements ProductService {
             p.clearSpecBanners();
             req.getSpecBanners().forEach(b -> p.addSpecBanner(productMapper.toSpecBannerEntity(b)));
         }
+        if (req.getPerformanceCards() != null) {
+            p.clearPerformanceCards();
+            req.getPerformanceCards().forEach(c -> p.addPerformanceCard(productMapper.toPerformanceCardEntity(c)));
+        }
         if (req.getSpecs() != null) {
             p.clearSpecs();
             req.getSpecs().forEach(s -> p.addSpec(productMapper.toSpecEntity(s)));
@@ -298,9 +313,10 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    private void mapProductChildren(Product p, List<ProductColorDto> c, List<ProductSpecBannerDto> b, List<ProductSpecDto> s, List<ProductReviewDto> r) {
+    private void mapProductChildren(Product p, List<ProductColorDto> c, List<ProductSpecBannerDto> b, List<ProductPerformanceCardDto> pc, List<ProductSpecDto> s, List<ProductReviewDto> r) {
         if (c != null) c.forEach(item -> p.addColor(productMapper.toColorEntity(item)));
         if (b != null) b.forEach(item -> p.addSpecBanner(productMapper.toSpecBannerEntity(item)));
+        if (pc != null) pc.forEach(item -> p.addPerformanceCard(productMapper.toPerformanceCardEntity(item)));
         if (s != null) s.forEach(item -> p.addSpec(productMapper.toSpecEntity(item)));
         if (r != null) r.forEach(item -> p.addReview(productMapper.toReviewEntity(item)));
     }

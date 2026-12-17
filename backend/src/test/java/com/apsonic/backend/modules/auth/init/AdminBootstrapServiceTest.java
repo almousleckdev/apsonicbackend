@@ -42,7 +42,11 @@ class AdminBootstrapServiceTest extends BaseUnitTest {
     }
 
     private User user(String username, String hash, boolean enabled) {
-        return User.builder().username(username).email(username + "@x.test").password(hash).enabled(enabled).build();
+        return User.builder()
+                .username(username)
+                .email(username + "@x.test")
+                .password(hash)
+                .enabled(enabled).build();
     }
 
     private void configureBootstrap(String password) {

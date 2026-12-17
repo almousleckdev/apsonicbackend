@@ -3,6 +3,7 @@ package com.apsonic.backend.modules.auth.service;
 import com.apsonic.backend.BaseUnitTest;
 import com.apsonic.backend.config.properties.JwtProperties;
 import com.apsonic.backend.modules.auth.dto.response.TokenRefreshResponse;
+import com.apsonic.backend.modules.auth.dto.response.UserProfileResponse;
 import com.apsonic.backend.modules.auth.entity.RefreshToken;
 import com.apsonic.backend.modules.auth.entity.User;
 import com.apsonic.backend.modules.auth.repository.RefreshTokenRepository;
@@ -49,8 +50,11 @@ class AuthServiceRefreshTest extends BaseUnitTest {
     }
 
     private RefreshToken stored(boolean revoked, Instant expiry, Instant updatedAt) {
-        RefreshToken t = RefreshToken.builder().user(user).token(RefreshTokenCodec.hash(RAW))
-                .expiryDate(expiry).revoked(revoked).build();
+        RefreshToken t = RefreshToken.builder()
+                .user(user)
+                .token(RefreshTokenCodec.hash(RAW))
+                .expiryDate(expiry)
+                .revoked(revoked).build();
         t.setUpdatedAt(updatedAt);
         return t;
     }
@@ -63,8 +67,8 @@ class AuthServiceRefreshTest extends BaseUnitTest {
         when(jwtProperties.getExpirationMs()).thenReturn(900_000L);
         when(jwtProperties.getRefreshExpirationMs()).thenReturn(604_800_000L);
 
-        com.apsonic.backend.modules.auth.dto.response.UserProfileResponse profile =
-                new com.apsonic.backend.modules.auth.dto.response.UserProfileResponse();
+        UserProfileResponse profile =
+                new UserProfileResponse();
         when(authMapper.toUserProfileResponse(user)).thenReturn(profile);
 
         AuthenticationResult<TokenRefreshResponse> result = authService.refreshToken(RAW);

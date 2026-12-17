@@ -60,6 +60,24 @@ public class Product extends BaseEntity {
     @Column(name = "performance_image_url", columnDefinition = "TEXT")
     private String performanceImageUrl;
 
+    @Column(name = "performance_title", length = 300)
+    private String performanceTitle;
+
+    @Column(name = "performance_title_fr", length = 300)
+    private String performanceTitleFr;
+
+    @Column(name = "performance_title_zh", length = 300)
+    private String performanceTitleZh;
+
+    @Column(name = "performance_subtitle", length = 300)
+    private String performanceSubtitle;
+
+    @Column(name = "performance_subtitle_fr", length = 300)
+    private String performanceSubtitleFr;
+
+    @Column(name = "performance_subtitle_zh", length = 300)
+    private String performanceSubtitleZh;
+
     @Column(name = "story_title", length = 300)
     private String storyTitle;
 
@@ -142,6 +160,11 @@ public class Product extends BaseEntity {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     @Builder.Default
+    private List<ProductPerformanceCard> performanceCards = new ArrayList<>();
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
     private List<ProductSpec> specs = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -157,6 +180,11 @@ public class Product extends BaseEntity {
     public void addSpecBanner(ProductSpecBanner banner) {
         specBanners.add(banner);
         banner.setProduct(this);
+    }
+
+    public void addPerformanceCard(ProductPerformanceCard card) {
+        performanceCards.add(card);
+        card.setProduct(this);
     }
 
     public void addSpec(ProductSpec spec) {
@@ -175,6 +203,10 @@ public class Product extends BaseEntity {
 
     public void clearSpecBanners() {
         specBanners.clear();
+    }
+
+    public void clearPerformanceCards() {
+        performanceCards.clear();
     }
 
     public void clearSpecs() {

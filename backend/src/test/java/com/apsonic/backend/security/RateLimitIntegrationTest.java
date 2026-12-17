@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.Duration;
@@ -40,7 +42,7 @@ class RateLimitIntegrationTest extends BaseIntegrationTest {
         return "198.51." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250);
     }
 
-    private org.springframework.test.web.servlet.ResultActions login(String ip) throws Exception {
+    private ResultActions login(String ip) throws Exception {
         return mockMvc.perform(post("/api/v1/auth/login").with(from(ip)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usernameOrEmail\":\"nobody\",\"password\":\"Wrong-Pass#123\"}"));
     }
@@ -99,7 +101,7 @@ class RateLimitIntegrationTest extends BaseIntegrationTest {
     void unlistedEndpointsAreNeverThrottled() throws Exception {
         String ip = freshIp();
         for (int i = 0; i < 40; i++) {
-            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/categories").with(from(ip)))
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/categories").with(from(ip)))
                     .andExpect(status().isOk());
         }
     }

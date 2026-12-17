@@ -28,6 +28,12 @@ public class UpdateProductRequest {
     private String coverImageUrl;
     private String heroImageUrl;
     private String performanceImageUrl;
+    private String performanceTitle;
+    private String performanceTitleFr;
+    private String performanceTitleZh;
+    private String performanceSubtitle;
+    private String performanceSubtitleFr;
+    private String performanceSubtitleZh;
     private String storyTitle;
     private String storyTitleFr;
     private String storyTitleZh;
@@ -52,6 +58,8 @@ public class UpdateProductRequest {
     private List<ProductColorDto> colors;
     @Valid
     private List<ProductSpecBannerDto> specBanners;
+    @Valid
+    private List<ProductPerformanceCardDto> performanceCards;
     @Valid
     private List<ProductSpecDto> specs;
     @Valid
