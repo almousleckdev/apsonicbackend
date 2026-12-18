@@ -65,6 +65,15 @@ public class ProductServiceImpl implements ProductService {
         return check.document().get("sections");
     }
 
+    /** Drops blank entries and trims the rest; an admin's uploader can send a stray empty slot when a row is cleared. */
+    private List<String> normalizeAestheticImages(List<String> images) {
+        if (images == null) return new ArrayList<>();
+        return images.stream()
+                .filter(url -> url != null && !url.isBlank())
+                .map(String::trim)
+                .toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Page<ProductListItemResponse> getPublicProducts(
@@ -175,7 +184,7 @@ public class ProductServiceImpl implements ProductService {
                 .aestheticSubtitle(request.getAestheticSubtitle())
                 .aestheticSubtitleFr(request.getAestheticSubtitleFr()).aestheticSubtitleZh(request.getAestheticSubtitleZh())
                 .aestheticBgImage(request.getAestheticBgImage())
-                .aestheticImage1(request.getAestheticImage1()).aestheticImage2(request.getAestheticImage2())
+                .aestheticImages(normalizeAestheticImages(request.getAestheticImages()))
                 .featured(Boolean.TRUE.equals(request.getFeatured())).active(request.getActive() != null ? request.getActive() : true)
                 .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0).viewsCount(0L)
                 .customSections(normalizeCustomSections(request.getCustomSections()))
@@ -212,8 +221,7 @@ public class ProductServiceImpl implements ProductService {
         urls.add(p.getPerformanceImageUrl());
         urls.add(p.getStoryBackgroundImage());
         urls.add(p.getAestheticBgImage());
-        urls.add(p.getAestheticImage1());
-        urls.add(p.getAestheticImage2());
+        urls.addAll(p.getAestheticImages());
         p.getColors().forEach(c -> urls.add(c.getImageUrl()));
         p.getSpecBanners().forEach(b -> urls.add(b.getImageUrl()));
         p.getPerformanceCards().forEach(c -> urls.add(c.getImageUrl()));
@@ -285,8 +293,7 @@ public class ProductServiceImpl implements ProductService {
         if (req.getAestheticSubtitleZh() != null) p.setAestheticSubtitleZh(req.getAestheticSubtitleZh());
         if (req.getAestheticBgImage() != null) p.setAestheticBgImage(req.getAestheticBgImage());
         if (req.getCustomSections() != null) p.setCustomSections(normalizeCustomSections(req.getCustomSections()));
-        if (req.getAestheticImage1() != null) p.setAestheticImage1(req.getAestheticImage1());
-        if (req.getAestheticImage2() != null) p.setAestheticImage2(req.getAestheticImage2());
+        if (req.getAestheticImages() != null) p.setAestheticImages(normalizeAestheticImages(req.getAestheticImages()));
         if (req.getFeatured() != null) p.setFeatured(req.getFeatured());
         if (req.getActive() != null) p.setActive(req.getActive());
         if (req.getDisplayOrder() != null) p.setDisplayOrder(req.getDisplayOrder());

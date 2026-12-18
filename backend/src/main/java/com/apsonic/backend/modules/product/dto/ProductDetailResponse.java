@@ -45,8 +45,10 @@ public class ProductDetailResponse {
     private String aestheticSubtitleFr;
     private String aestheticSubtitleZh;
     private String aestheticBgImage;
-    private String aestheticImage1;
-    private String aestheticImage2;
+
+    @Builder.Default
+    private List<String> aestheticImages = new ArrayList<>();
+
     private Boolean featured;
     private Boolean active;
     private Integer displayOrder;

@@ -48,8 +48,7 @@ public class UpdateProductRequest {
     private String aestheticSubtitleFr;
     private String aestheticSubtitleZh;
     private String aestheticBgImage;
-    private String aestheticImage1;
-    private String aestheticImage2;
+    private List<String> aestheticImages;
     private Boolean featured;
     private Boolean active;
     private Integer displayOrder;

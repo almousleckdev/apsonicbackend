@@ -59,8 +59,9 @@ public class CreateProductRequest {
     private String aestheticSubtitleFr;
     private String aestheticSubtitleZh;
     private String aestheticBgImage;
-    private String aestheticImage1;
-    private String aestheticImage2;
+
+    @Builder.Default
+    private List<String> aestheticImages = new ArrayList<>();
 
     @Builder.Default
     private Boolean featured = false;

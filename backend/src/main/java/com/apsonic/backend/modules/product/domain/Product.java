@@ -120,11 +120,10 @@ public class Product extends BaseEntity {
     @Column(name = "aesthetic_bg_image", columnDefinition = "TEXT")
     private String aestheticBgImage;
 
-    @Column(name = "aesthetic_image_1", columnDefinition = "TEXT")
-    private String aestheticImage1;
-
-    @Column(name = "aesthetic_image_2", columnDefinition = "TEXT")
-    private String aestheticImage2;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "aesthetic_images", columnDefinition = "jsonb", nullable = false)
+    @Builder.Default
+    private List<String> aestheticImages = new ArrayList<>();
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "custom_sections", columnDefinition = "jsonb", nullable = false)
