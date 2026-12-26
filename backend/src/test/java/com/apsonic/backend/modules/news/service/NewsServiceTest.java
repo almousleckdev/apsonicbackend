@@ -126,7 +126,7 @@ class NewsServiceTest {
                 ))
                 .build();
 
-        when(newsRepository.existsBySlug(anyString())).thenReturn(false);
+        when(newsRepository.slugTakenIncludingDeleted(anyString())).thenReturn(false);
         when(newsMapper.toSectionEntity(any(NewsSectionDto.class))).thenReturn(
                 NewsSection.builder().sectionType(SectionType.PARAGRAPH).contentEn("Paragraph 1").build()
         );

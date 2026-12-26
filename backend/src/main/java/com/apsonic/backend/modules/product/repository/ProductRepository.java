@@ -17,7 +17,12 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Optional<Product> findBySlug(String slug);
 
-    boolean existsBySlug(String slug);
+    /**
+     * Whether the slug is taken by any row, including soft-deleted ones: the unique constraint on {@code slug}
+     * covers those too, and a derived query would hide them.
+     */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM products WHERE slug = :slug)", nativeQuery = true)
+    boolean slugTakenIncludingDeleted(@Param("slug") String slug);
 
     // Only "category" (a @ManyToOne) and one @OneToMany collection ("colors") can be fetched together in a single
     // query: Hibernate throws MultipleBagFetchException if a second List-typed collection joins in too, so

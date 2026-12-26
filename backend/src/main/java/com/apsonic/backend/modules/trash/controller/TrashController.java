@@ -11,7 +11,9 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/admin/trash")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+// Deleted accounts need the same permission as live ones (see AdminUserController); without this an admin who may
+// not manage users could still list, restore or erase them through the trash.
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') and (!'users'.equalsIgnoreCase(#type) or hasAuthority('MANAGE_USERS'))")
 public class TrashController {
 
     private final TrashService trashService;

@@ -19,7 +19,8 @@ public class TrashCleanupScheduler {
     @Scheduled(cron = "0 0 2 * * ?") // Run at 2 AM every day
     public void cleanupOldTrashItems() {
         log.info("Starting automatic trash cleanup for items older than 3 months");
-        String[] tables = {"products", "categories", "news", "users", "contact_messages", "cms_pages"};
+        String[] tables = {"products", "categories", "news", "users", "contact_messages", "cms_pages",
+                "service_locations", "service_faqs", "service_feature_cards"};
         for (String table : tables) {
             try {
                 String sql = String.format("DELETE FROM %s WHERE deleted = true AND deleted_at < NOW() - INTERVAL '3 months'", table);

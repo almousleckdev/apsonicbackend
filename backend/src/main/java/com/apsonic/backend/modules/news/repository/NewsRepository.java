@@ -28,7 +28,12 @@ public interface NewsRepository extends JpaRepository<News, Long> {
 
     Page<News> findByCategoryIgnoreCaseOrderByPublishedAtDesc(String category, Pageable pageable);
 
-    boolean existsBySlug(String slug);
+    /**
+     * Whether the slug is taken by any row, including soft-deleted ones: the unique constraint on {@code slug}
+     * covers those too, and a derived query would hide them.
+     */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM news WHERE slug = :slug)", nativeQuery = true)
+    boolean slugTakenIncludingDeleted(@Param("slug") String slug);
 
 
     @Modifying
