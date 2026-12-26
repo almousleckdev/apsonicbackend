@@ -11,3 +11,22 @@ vulnerabilities:
       Spring MVC SSE stream corruption with view fragments. Not reachable: no SseEmitter / text/event-stream and no view
       rendering anywhere in the code. No fix on the 6.2 line; resolved by the move to Spring Boot 4.
     expired_at: 2027-01-31
+  - id: CVE-2026-59282
+    statement: >
+      Spring data binding: unbounded growth of self-populating lists. Not reachable: it needs a self-populating List type
+      (AutoPopulatingList, LazyList) on a bound object, and the code has none; nor does it use @ModelAttribute,
+      DataBinder or BeanWrapper. The 6.2.20 fix is Enterprise-only; resolved by the move to Spring Boot 4
+      (Spring Framework 7.0.9+).
+    expired_at: 2027-01-31
+  - id: CVE-2026-47889
+    statement: >
+      SameSite missing from WebFlux cookies on Jetty 12. Not reachable: the application runs Spring MVC on Tomcat, with
+      neither WebFlux nor Jetty among its dependencies. The 6.2.20 fix is Enterprise-only; resolved by the move to
+      Spring Boot 4.
+    expired_at: 2027-01-31
+  - id: CVE-2026-59313
+    statement: >
+      Server-sent event stream corruption in the Spring MVC functional web framework. Not reachable: no RouterFunction,
+      ServerResponse or event streams anywhere in the code. The 6.2.20 fix is Enterprise-only; resolved by the move to
+      Spring Boot 4.
+    expired_at: 2027-01-31
