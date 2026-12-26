@@ -214,7 +214,7 @@ public class NewsServiceImpl implements NewsService {
         String baseSlug = NewsSlugHelper.generateSlug((customSlug != null && !customSlug.isBlank()) ? customSlug : title);
         String candidate = baseSlug;
         int attempts = 0;
-        while (newsRepository.existsBySlug(candidate) && attempts < 10) {
+        while (newsRepository.slugTakenIncludingDeleted(candidate) && attempts < 10) {
             candidate = NewsSlugHelper.appendUniqueSuffix(baseSlug);
             attempts++;
         }

@@ -337,7 +337,7 @@ public class ProductServiceImpl implements ProductService {
 
         String candidate = base;
         int attempts = 0;
-        while (productRepository.existsBySlug(candidate) && attempts < 10) {
+        while (productRepository.slugTakenIncludingDeleted(candidate) && attempts < 10) {
             candidate = base + "-" + UUID.randomUUID().toString().substring(0, 6);
             attempts++;
         }
